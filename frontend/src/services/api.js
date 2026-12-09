@@ -1,10 +1,14 @@
 import axios from "axios";
 
-// Uses Render backend URL in production, or localhost during local development
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+// Build the API base URL cleanly from VITE_API_URL (supports host-only or full URL)
+const buildApiUrl = () => {
+  const raw = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").trim().replace(/\/+$/, "");
+  const withProtocol = raw.startsWith("http://") || raw.startsWith("https://") ? raw : `https://${raw}`;
+  return withProtocol.endsWith("/api") ? withProtocol : `${withProtocol}/api`;
+};
 
 const api = axios.create({
-  baseURL: API_URL,
+  baseURL: buildApiUrl(),
 });
 
 // Attach JWT token to every outgoing request automatically
