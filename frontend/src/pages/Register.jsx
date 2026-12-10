@@ -14,10 +14,23 @@ function Register({ onSwitchToLogin }) {
     e.preventDefault();
     setError("");
     setSuccess("");
-    setLoading(true);
 
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanName) {
+      setError("Please enter your full name.");
+      return;
+    }
+
+    setLoading(true);
     try {
-      await api.post("/auth/register", { name, email, password, role });
+      await api.post("/auth/register", {
+        name: cleanName,
+        email: cleanEmail,
+        password,
+        role,
+      });
       setSuccess("Account created successfully. You can now sign in.");
       setName("");
       setEmail("");
@@ -50,6 +63,7 @@ function Register({ onSwitchToLogin }) {
             <input
               id="reg-name"
               type="text"
+              maxLength={100}
               placeholder="e.g. Priya Sharma"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -78,6 +92,7 @@ function Register({ onSwitchToLogin }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               minLength={6}
+              maxLength={100}
               required
             />
           </div>

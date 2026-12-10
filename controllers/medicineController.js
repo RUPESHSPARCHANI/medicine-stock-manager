@@ -21,14 +21,19 @@ const getMedicineById = (req, res) => {
 const addMedicine = (req, res) => {
   const { name, category, manufacturer, price, quantity, expiryDate } = req.body;
 
+  const cleanManufacturer =
+    typeof manufacturer === "string" && manufacturer.trim() ? manufacturer.trim() : "N/A";
+  const cleanExpiry =
+    typeof expiryDate === "string" && expiryDate.trim() ? expiryDate.trim() : "N/A";
+
   const newMedicine = {
     id: getNextMedicineId(),
-    name,
-    category,
-    manufacturer: manufacturer || "N/A",
-    price: Number(price),
+    name: name.trim(),
+    category: category.trim(),
+    manufacturer: cleanManufacturer,
+    price: Math.round(Number(price) * 100) / 100,
     quantity: Number(quantity),
-    expiryDate: expiryDate || "N/A",
+    expiryDate: cleanExpiry,
   };
 
   medicines.push(newMedicine);
@@ -50,12 +55,14 @@ const updateMedicine = (req, res) => {
 
   const { name, category, manufacturer, price, quantity, expiryDate } = req.body;
 
-  medicine.name = name;
-  medicine.category = category;
-  medicine.manufacturer = manufacturer || medicine.manufacturer;
-  medicine.price = Number(price);
+  medicine.name = name.trim();
+  medicine.category = category.trim();
+  medicine.manufacturer =
+    typeof manufacturer === "string" && manufacturer.trim() ? manufacturer.trim() : "N/A";
+  medicine.price = Math.round(Number(price) * 100) / 100;
   medicine.quantity = Number(quantity);
-  medicine.expiryDate = expiryDate || medicine.expiryDate;
+  medicine.expiryDate =
+    typeof expiryDate === "string" && expiryDate.trim() ? expiryDate.trim() : "N/A";
 
   res.status(200).json({
     message: "Medicine updated successfully.",

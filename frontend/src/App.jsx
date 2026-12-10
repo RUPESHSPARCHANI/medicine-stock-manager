@@ -4,10 +4,19 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 
 function App() {
-  // Check if a user was already logged in (saved in localStorage)
+  // Safely read saved user from localStorage (prevents crash if storage is corrupted)
   const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem("user");
-    return savedUser ? JSON.parse(savedUser) : null;
+    try {
+      const token = localStorage.getItem("token");
+      const savedUser = localStorage.getItem("user");
+      if (!token || !savedUser) return null;
+      const parsed = JSON.parse(savedUser);
+      return parsed && parsed.role ? parsed : null;
+    } catch {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      return null;
+    }
   });
 
   // Switch between "login" and "register" when not logged in

@@ -16,7 +16,7 @@ function Dashboard({ user, onLogout }) {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
-  const isAdmin = user.role === "admin";
+  const isAdmin = user?.role === "admin";
 
   // Fetch all medicines when Dashboard loads
   const fetchMedicines = async () => {
@@ -24,6 +24,11 @@ function Dashboard({ user, onLogout }) {
     setError("");
     try {
       const response = await api.get("/medicines");
+      if (!Array.isArray(response.data)) {
+        setError("Unexpected response from server. Check API URL configuration.");
+        setMedicines([]);
+        return;
+      }
       setMedicines(response.data);
     } catch (err) {
       if (err.response?.status === 401) {
@@ -71,6 +76,10 @@ function Dashboard({ user, onLogout }) {
       }
       setShowForm(false);
     } catch (err) {
+      if (err.response?.status === 401) {
+        onLogout();
+        return;
+      }
       setFormError(err.response?.data?.message || "Could not save medicine.");
     } finally {
       setSaving(false);
@@ -83,8 +92,14 @@ function Dashboard({ user, onLogout }) {
     try {
       const res = await api.patch(`/medicines/${id}/stock`, { quantity });
       setMedicines((prev) => prev.map((m) => (m.id === id ? res.data.medicine : m)));
+      return true;
     } catch (err) {
+      if (err.response?.status === 401) {
+        onLogout();
+        return false;
+      }
       setError(err.response?.data?.message || "Could not update stock.");
+      return false;
     }
   };
 
@@ -97,21 +112,30 @@ function Dashboard({ user, onLogout }) {
       await api.delete(`/medicines/${id}`);
       setMedicines((prev) => prev.filter((m) => m.id !== id));
     } catch (err) {
+      if (err.response?.status === 401) {
+        onLogout();
+        return;
+      }
       setError(err.response?.data?.message || "Could not delete medicine.");
     }
   };
 
-  // Filter medicines by name or category
-  const filteredMedicines = medicines.filter(
-    (m) =>
-      m.name.toLowerCase().includes(search.toLowerCase()) ||
-      m.category.toLowerCase().includes(search.toLowerCase())
-  );
+  // Filter medicines by name, category, or manufacturer
+  const query = search.trim().toLowerCase();
+  const filteredMedicines = medicines.filter((m) => {
+    const medName = (m.name || "").toLowerCase();
+    const medCat = (m.category || "").toLowerCase();
+    const medMfg = (m.manufacturer || "").toLowerCase();
+    return medName.includes(query) || medCat.includes(query) || medMfg.includes(query);
+  });
 
   // Inventory summary calculations
-  const totalUnits = medicines.reduce((sum, m) => sum + m.quantity, 0);
-  const lowStockCount = medicines.filter((m) => m.quantity < 25).length;
-  const totalValue = medicines.reduce((sum, m) => sum + m.price * m.quantity, 0);
+  const totalUnits = medicines.reduce((sum, m) => sum + (Number(m.quantity) || 0), 0);
+  const lowStockCount = medicines.filter((m) => (Number(m.quantity) || 0) < 25).length;
+  const totalValue = medicines.reduce(
+    (sum, m) => sum + (Number(m.price) || 0) * (Number(m.quantity) || 0),
+    0
+  );
 
   return (
     <div>
@@ -143,7 +167,7 @@ function Dashboard({ user, onLogout }) {
           </div>
           <div className="stat-card">
             <div className="stat-label">Total Stock Units</div>
-            <div className="stat-value">{totalUnits}</div>
+            <div className="stat-value">{totalUnits.toLocaleString("en-IN")}</div>
           </div>
           <div className="stat-card">
             <div className="stat-label">Low / Out of Stock</div>
@@ -163,7 +187,7 @@ function Dashboard({ user, onLogout }) {
             <input
               type="text"
               className="search-input"
-              placeholder="Search by medicine name or category..."
+              placeholder="Search by medicine, category, or manufacturer..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -177,6 +201,7 @@ function Dashboard({ user, onLogout }) {
           ) : (
             <MedicineTable
               medicines={filteredMedicines}
+              totalCount={medicines.length}
               isAdmin={isAdmin}
               onEdit={handleOpenEdit}
               onUpdateStock={handleUpdateStock}

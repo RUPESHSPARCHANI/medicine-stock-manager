@@ -1,4 +1,7 @@
 function Navbar({ user, onLogout }) {
+  const displayName = user?.name || "User";
+  const displayRole = user?.role === "admin" ? "admin" : "staff";
+
   return (
     <header className="navbar">
       <div className="navbar-brand">
@@ -8,9 +11,9 @@ function Navbar({ user, onLogout }) {
 
       <div className="navbar-user">
         <div className="user-info">
-          <div className="user-name">{user.name}</div>
-          <span className={`role-badge ${user.role === "admin" ? "role-admin" : "role-staff"}`}>
-            {user.role}
+          <div className="user-name">{displayName}</div>
+          <span className={`role-badge ${displayRole === "admin" ? "role-admin" : "role-staff"}`}>
+            {displayRole}
           </span>
         </div>
 

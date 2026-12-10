@@ -1,18 +1,54 @@
 import { useState } from "react";
 
-function MedicineTable({ medicines, isAdmin, onEdit, onUpdateStock, onDelete }) {
+const MAX_STOCK = 10000;
+
+function MedicineTable({ medicines, totalCount, isAdmin, onEdit, onUpdateStock, onDelete }) {
   const [stockEditId, setStockEditId] = useState(null);
   const [stockValue, setStockValue] = useState("");
+  const [stockError, setStockError] = useState("");
+  const [updatingId, setUpdatingId] = useState(null);
 
   const startStockEdit = (med) => {
     setStockEditId(med.id);
     setStockValue(String(med.quantity));
+    setStockError("");
+  };
+
+  const cancelStockEdit = () => {
+    setStockEditId(null);
+    setStockError("");
   };
 
   const saveStock = async (id) => {
-    if (stockValue === "" || Number(stockValue) < 0) return;
-    await onUpdateStock(id, Number(stockValue));
-    setStockEditId(null);
+    setStockError("");
+    const numQty = Number(stockValue);
+
+    if (
+      stockValue === "" ||
+      !Number.isInteger(numQty) ||
+      numQty < 0 ||
+      numQty > MAX_STOCK
+    ) {
+      setStockError(`Enter whole number (0–${MAX_STOCK}).`);
+      return;
+    }
+
+    setUpdatingId(id);
+    const ok = await onUpdateStock(id, numQty);
+    setUpdatingId(null);
+
+    if (ok) {
+      setStockEditId(null);
+    }
+  };
+
+  const handleStockKeyDown = (e, id) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      saveStock(id);
+    } else if (e.key === "Escape") {
+      cancelStockEdit();
+    }
   };
 
   const getStockBadge = (qty) => {
@@ -22,7 +58,13 @@ function MedicineTable({ medicines, isAdmin, onEdit, onUpdateStock, onDelete }) 
   };
 
   if (medicines.length === 0) {
-    return <div className="empty-state">No medicines match your search.</div>;
+    return (
+      <div className="empty-state">
+        {totalCount === 0
+          ? "No medicines in inventory yet."
+          : "No medicines match your search."}
+      </div>
+    );
   }
 
   return (
@@ -51,30 +93,43 @@ function MedicineTable({ medicines, isAdmin, onEdit, onUpdateStock, onDelete }) 
               <td className="num-cell">₹{med.price}</td>
               <td className="num-cell">
                 {stockEditId === med.id ? (
-                  <div className="stock-edit-inline">
-                    <input
-                      type="number"
-                      min="0"
-                      value={stockValue}
-                      onChange={(e) => setStockValue(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() => saveStock(med.id)}
-                    >
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => setStockEditId(null)}
-                    >
-                      Cancel
-                    </button>
+                  <div>
+                    <div className="stock-edit-inline">
+                      <input
+                        type="number"
+                        min="0"
+                        max={MAX_STOCK}
+                        step="1"
+                        value={stockValue}
+                        onChange={(e) => setStockValue(e.target.value)}
+                        onKeyDown={(e) => handleStockKeyDown(e, med.id)}
+                        disabled={updatingId === med.id}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => saveStock(med.id)}
+                        disabled={updatingId === med.id}
+                      >
+                        {updatingId === med.id ? "..." : "Save"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={cancelStockEdit}
+                        disabled={updatingId === med.id}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                    {stockError && (
+                      <div style={{ color: "#b91c1c", fontSize: "11px", marginTop: "4px" }}>
+                        {stockError}
+                      </div>
+                    )}
                   </div>
                 ) : (
-                  med.quantity
+                  med.quantity.toLocaleString("en-IN")
                 )}
               </td>
               <td>{getStockBadge(med.quantity)}</td>

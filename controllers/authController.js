@@ -7,7 +7,9 @@ const JWT_SECRET = process.env.JWT_SECRET || "pharmacy_secret_key_123";
 // 1. Register a new user (admin or staff)
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, role } = req.body;
+    const name = req.body.name.trim();
+    const email = req.body.email.trim().toLowerCase();
+    const { password, role } = req.body;
 
     // Check if a user with this email already exists
     const existingUser = users.find((u) => u.email === email);
@@ -46,7 +48,8 @@ const register = async (req, res, next) => {
 // 2. Login an existing user and return a JWT token
 const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const email = req.body.email.trim().toLowerCase();
+    const { password } = req.body;
 
     // Find user by email
     const user = users.find((u) => u.email === email);

@@ -10,13 +10,21 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    setLoading(true);
 
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      setError("Email and password are required.");
+      return;
+    }
+
+    setLoading(true);
     try {
-      const response = await api.post("/auth/login", { email, password });
+      const response = await api.post("/auth/login", {
+        email: cleanEmail,
+        password,
+      });
       const { token, user } = response.data;
 
-      // Save token and user info in browser storage
       localStorage.setItem("token", token);
       localStorage.setItem("user", JSON.stringify(user));
 
