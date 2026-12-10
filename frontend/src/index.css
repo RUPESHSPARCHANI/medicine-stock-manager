@@ -337,6 +337,7 @@ body {
   color: var(--text);
   margin-top: 6px;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 /* Toolbar & Table */
